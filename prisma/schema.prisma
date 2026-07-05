@@ -1,0 +1,2224 @@
+// ════════════════════════════════════════════════════════════════
+// NGO DONATION MANAGEMENT SYSTEM - MASTER-DETAIL UPDATED SCHEMA
+// ════════════════════════════════════════════════════════════════
+// Tech: Next.js 14+ | PostgreSQL | Prisma
+// Version: 2.1 - Master-Detail Donations & Bulk Disbursements
+// ════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  //url      = env("DATABASE_URL")
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 1: ENUMS
+// ════════════════════════════════════════════════════════════════
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum DonorType {
+  INDIVIDUAL    // فرد
+  ORGANIZATION  // ادارہ
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DoneeStatus {
+  PENDING       // زیر غور
+  ACTIVE        // فعال
+  INACTIVE      // غیر فعال
+  CLOSED        // بند
+}
+
+enum NisabStatus {
+  BELOW_NISAB   // نصاب سے کم - زکوٰۃ مل سکتی ہے
+  ABOVE_NISAB   // نصاب سے زیادہ - زکوٰۃ نہیں ملے گی
+  UNKNOWN       // معلوم نہیں
+}
+
+enum DonationCategory {
+  MARRIAGE       // شادی
+  BUSINESS       // کاروبار
+  MEDICAL        // علاج
+  DEBT_RELIEF    // قرضہ اتارنا
+  ONE_TIME_HELP  // ایک بار کی مدد
+  MAAN_GHAR      // ماں گھر
+  EDUCATION      // تعلیم
+  GENERAL        // عمومی
+  OTHER          // دیگر
+}
+
+enum ShariaType {
+  ZAKAT          // زکوٰۃ
+  SADAQAH        // صدقہ
+  FITRANA        // فطرانہ
+  LILLAH         // للہ
+  QURBANI        // قربانی
+  GENERAL        // عام عطیہ
+  OTHER          // دیگر
+}
+
+enum DonationFrequency {
+  ONE_TIME       // ایک بار
+  MONTHLY        // ماہانہ
+  QUARTERLY      // سہ ماہی
+  YEARLY         // سالانہ
+}
+
+enum PaymentMethod {
+  CASH            // نقد
+  BANK_TRANSFER   // بینک ٹرانسفر
+  CHEQUE          // چیک
+  ONLINE          // آن لائن
+  JAZZCASH        // جیز کیش
+  EASYPAISA       // ایزی پیسہ
+  SADAPAY         // سدا پے
+  NAYAPAY         // نیا پے
+  OTHER           // دیگر
+}
+
+enum DonationStatus {
+  RECEIVED             // وصول شدہ
+  PARTIALLY_ALLOCATED  // جزوی تخصیص
+  FULLY_ALLOCATED      // مکمل تخصیص
+  COMPLETED            // مکمل
+  VOIDED               // منسوخ
+}
+
+enum DisbursementStatus {
+  PENDING         // زیر التوا
+  APPROVED        // منظور
+  COMPLETED       // مکمل
+  CONFIRMED       // تصدیق شدہ
+  FAILED          // ناکام
+  VOIDED          // منسوخ
+}
+
+enum SponsorshipStatus {
+  ACTIVE          // فعال
+  PAUSED          // معطل
+  ENDED           // ختم
+  CANCELLED       // منسوخ
+}
+
+enum ContactChannel {
+  PHONE_CALL      // فون کال
+  WHATSAPP        // واٹس ایپ
+  SMS             // ایس ایم ایس
+  EMAIL           // ای میل
+  IN_PERSON       // ذاتی ملاقات
+  VISIT           // دورہ
+  OTHER           // دیگر
+}
+
+enum ContactPurpose {
+  DONATION_REQUEST     // عطیہ کی درخواست
+  DONATION_RENEWAL     // عطیہ کی تجدید
+  THANK_YOU            // شکریہ
+  STATUS_UPDATE        // اپ ڈیٹ
+  FOLLOW_UP            // فالو اپ
+  COMPLAINT            // شکایت
+  VERIFICATION         // تصدیق
+  GENERAL              // عمومی
+}
+
+enum AccountType {
+  ASSET           // اثاثے
+  LIABILITY       // واجبات
+  INCOME          // آمدنی
+  EXPENSE         // اخراجات
+  EQUITY          // فنڈ بیلنس
+}
+
+enum JournalStatus {
+  DRAFT           // مسودہ
+  PENDING         // منظوری کے منتظر
+  APPROVED        // منظور شدہ
+  VOID            // منسوخ
+}
+
+enum FundType {
+  ZAKAT
+  SADAQAH
+  FITRANA
+  LILLAH
+  GENERAL
+  MAAN_GHAR
+  QURBANI
+  ADMIN
+  RESTRICTED
+}
+
+enum BankAccountType {
+  CURRENT         // کرنٹ
+  SAVINGS         // سیونگ
+}
+
+enum BulkUploadStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+  VOIDED          // منسوخی کے لیے
+}
+
+enum ExpenseCategory {
+  SALARY          // تنخواہ
+  RENT            // کرایہ
+  UTILITIES       // بجلی/گیس/پانی
+  FOOD            // کھانا
+  MEDICAL         // طبی
+  TRANSPORT       // آمدورفت
+  PRINTING        // پرنٹنگ
+  INTERNET        // انٹرنیٹ
+  BANK_CHARGES    // بینک چارجز
+  MAINTENANCE     // مرمت
+  ADVERTISING     // تشہیر
+  SUPPLIES        // سامان
+  MAAN_GHAR_EXP   // ماں گھر
+  MISC            // متفرق
+  OTHER           // دیگر
+}
+
+enum BudgetStatus {
+  DRAFT
+  APPROVED
+  ACTIVE
+  CLOSED
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum AttendanceType {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+  HOLIDAY
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+enum PledgeStatus {
+  PENDING        // زیر التوا
+  PARTIAL        // جزوی ادائیگی
+  FULFILLED      // مکمل ادا
+  CANCELLED      // منسوخ
+  OVERDUE        // میعاد گزر گئی
+}
+
+enum ReceiptDeliveryMethod {
+  EMAIL
+  WHATSAPP
+  SMS
+  PRINT
+  DIGITAL        // app/portal
+}
+
+enum AssessmentType {
+  INITIAL        // ابتدائی جائزہ
+  PERIODIC       // وقتاً فوقتاً
+  EMERGENCY      // ہنگامی
+  CLOSING        // بند کرتے وقت
+}
+
+enum AssessmentRecommendation {
+  APPROVE        // منظور کریں
+  REJECT         // رد کریں
+  REFER          // کسی اور کو بھیجیں
+  HOLD           // روکیں
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 2: CORE SYSTEM (ملٹی کمپنی اور کرنسی)
+// ════════════════════════════════════════════════════════════════
+
+model Company {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  name            String         // مثلاً: Maan Ghar Foundation
+  address         String?
+  phone           String?
+  email           String?
+  website         String?
+  logoUrl         String?
+  
+  // Base Currency (جس میں اکاؤنٹنگ ہوگی، مثلاً PKR)
+  baseCurrencyId  String?
+  baseCurrency    Currency?      @relation("CompanyBaseCurrency", fields: [baseCurrencyId], references: [id])
+  
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+
+  // Relations
+  users               User[]
+  accounts            Account[]
+  costCenters         CostCenter[]
+  donors              Donor[]
+  donees              Donee[]
+  journalEntries      JournalEntry[]
+  posts               Post[]         
+  donorBankAccounts   DonorBankAccount[]
+  donorDocuments      DonorDocument[]
+  doneeBankAccounts   DoneeBankAccount[]
+  doneeDocuments      DoneeDocument[]
+  doneeAssessments    DoneeAssessment[]
+  donationPledges     DonationPledge[]
+  sponsorships        Sponsorship[]
+  sponsorshipMonths   SponsorshipMonth[]
+  ngoBankAccounts     NGOBankAccount[]
+  donations           Donation[]
+  donationReceipts    DonationReceipt[]
+  disbursementBatches DisbursementBatch[]
+  journalLines        JournalLine[]
+}
+
+model Currency {
+  id              String         @id @default(cuid())
+  code            String         @unique // PKR, USD, GBP
+  name            String
+  symbol          String
+  exchangeRate    Decimal        @default(1.0) @db.Decimal(15, 6)
+  isActive        Boolean        @default(true)
+
+  companies       Company[]      @relation("CompanyBaseCurrency")
+  journalEntries  JournalEntry[]
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 3: AUTHENTICATION & USERS
+// ════════════════════════════════════════════════════════════════
+
+model Role {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  name          String
+  nameUrdu      String?
+  description   String?
+  permissions   Json?
+  isSystemRole  Boolean   @default(false)
+  isActive      Boolean   @default(true)
+
+  users         User[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model User {
+  id              String       @id @default(cuid())
+  email           String       @unique
+  name            String
+  passwordHash    String
+  phone           String?
+  avatar          String?
+  isActive        Boolean      @default(true)
+  lastLoginAt     DateTime?
+
+  roleId          String
+  role            Role         @relation(fields: [roleId], references: [id])
+
+  companyId       String?
+  company         Company?     @relation(fields: [companyId], references: [id])
+
+  // پورٹلز کے لیے لنکس
+  donorId         String?      @unique
+  donor           Donor?       @relation("UserToDonor", fields: [donorId], references: [id])
+  
+  doneeId         String?      @unique
+  donee           Donee?       @relation("UserToDonee", fields: [doneeId], references: [id])
+  
+  // Employee سے لنک
+  employee        Employee?
+
+  // ── Relations ──
+  assignedDonors              Donor[]             @relation("AssignedToDonor")
+  createdDonors               Donor[]             @relation("DonorCreatedBy")
+  assignedDonees              Donee[]             @relation("AssignedToDonee")
+  createdDonees               Donee[]             @relation("DoneeCreatedBy")
+  createdDonations            Donation[]          @relation("DonationCreatedBy")
+  
+  createdJournals             JournalEntry[]      @relation("JournalCreatedBy")
+  approvedJournals            JournalEntry[]      @relation("JournalApprovedBy")
+
+  createdPledges              DonationPledge[]    @relation("PledgeCreatedBy")
+  issuedReceipts              DonationReceipt[]   @relation("ReceiptIssuedBy")
+  conductedAssessments        DoneeAssessment[]   @relation("AssessmentConductedBy")
+  approvedAssessments         DoneeAssessment[]   @relation("AssessmentApprovedBy")
+  createdSponsorships         Sponsorship[]       @relation("SponsorshipCreatedBy")
+  
+  createdDisbursementBatches  DisbursementBatch[] @relation("DisbursementCreatedBy")
+  approvedDisbursementBatches DisbursementBatch[] @relation("DisbursementApprovedBy")
+
+  expensesCreated             Expense[]           @relation("ExpenseCreatedBy")
+  expensesApproved            Expense[]           @relation("ExpenseApprovedBy")
+  fundReallocations           FundReallocation[]  @relation("ReallocationApprovedBy")
+  contactLogs                 ContactLog[]        @relation("ContactLogCreatedBy")
+  bulkUploads                 BulkUpload[]        @relation("BulkUploadedBy")
+  auditLogs                   AuditLog[]
+  disbursementAuditLogs       DisbursementAuditLog[]
+
+  deletedAt       DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([email])
+  @@index([roleId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 4: TAG SYSTEM
+// ════════════════════════════════════════════════════════════════
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  nameUrdu  String?
+  color     String?    // #FF5733
+  group     String?    // donor, donee, general
+
+  donorTags DonorTag[]
+  doneeTags DoneeTag[]
+
+  createdAt DateTime   @default(now())
+}
+
+model DonorTag {
+  donorId   String
+  tagId     String
+  donor     Donor  @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  tag       Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([donorId, tagId])
+  @@index([tagId])
+}
+
+model DoneeTag {
+  doneeId   String
+  tagId     String
+  donee     Donee  @relation(fields: [doneeId], references: [id], onDelete: Cascade)
+  tag       Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([doneeId, tagId])
+  @@index([tagId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 5: GEOGRAPHY (علاقائی ترتیب)
+// ════════════════════════════════════════════════════════════════
+
+model Country {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  provinces Province[]
+  donors    Donor[]
+  donees    Donee[]
+  createdAt DateTime   @default(now())
+}
+
+model Province {
+  id        String     @id @default(cuid())
+  name      String
+  countryId String
+  country   Country    @relation(fields: [countryId], references: [id])
+  districts District[]
+  donors    Donor[]
+  donees    Donee[]
+  createdAt DateTime   @default(now())
+}
+
+model District {
+  id         String    @id @default(cuid())
+  name       String
+  provinceId String
+  province   Province  @relation(fields: [provinceId], references: [id])
+  cities     City[]
+  donors     Donor[]
+  donees     Donee[]
+  createdAt  DateTime  @default(now())
+}
+
+model City {
+  id         String    @id @default(cuid())
+  name       String
+  districtId String
+  district   District  @relation(fields: [districtId], references: [id])
+  donors     Donor[]
+  donees     Donee[]
+  createdAt  DateTime  @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 6: DONOR (عطیہ دہندہ)
+// ════════════════════════════════════════════════════════════════
+
+model Donor {
+  id                String       @id @default(cuid())
+  type              DonorType    @default(INDIVIDUAL)
+  name              String
+  fatherName        String?      
+  gender            Gender?      @default(MALE)
+  dob               DateTime?    @db.Date
+  cnicNo            String?      @unique
+  nationality       String?
+  religion          String?
+  occupation        String?
+
+  contactPerson     String?
+  phoneNo           String?
+  mobileNo          String?
+  emailId           String?
+  permanentAddress  String?
+
+  cityId            String?
+  city              City?        @relation(fields: [cityId], references: [id])
+  districtId        String?
+  district          District?    @relation(fields: [districtId], references: [id])
+  provinceId        String?
+  province          Province?    @relation(fields: [provinceId], references: [id])
+  countryId         String?
+  country           Country?     @relation(fields: [countryId], references: [id])
+
+  donorAcId         String?      
+  ntnNo             String?      
+  registeredNo      String?      
+  membershipNo      String?      
+  membershipDate    DateTime?    @db.Date
+  isRegularDonor    Boolean      @default(false)
+  
+  introducerName    String?      
+  supportType       String?      
+  supportThrough    String?      
+  remarks           String?      
+
+  assignedToId      String?
+  assignedTo        User?        @relation("AssignedToDonor", fields: [assignedToId], references: [id])
+  isAnonymous       Boolean      @default(false)
+  status            RecordStatus @default(ACTIVE)
+
+  referredByDonorId String?
+  referredByDonor   Donor?       @relation("DonorReferral", fields: [referredByDonorId], references: [id])
+  referrals         Donor[]      @relation("DonorReferral")
+  
+  tags              DonorTag[]
+  bankAccounts      DonorBankAccount[]
+  documents         DonorDocument[]
+  donations         Donation[]
+  pledges           DonationPledge[]
+  sponsorships      Sponsorship[]
+  contactLogs       ContactLog[]       @relation("DonorContact")
+
+  createdById       String
+  createdBy         User         @relation("DonorCreatedBy", fields: [createdById], references: [id])
+  deletedAt         DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  journalLines      JournalLine[]
+
+  companyId         String?
+  company           Company?     @relation(fields: [companyId], references: [id])
+
+  // پورٹل لاگ ان کے لیے
+  userAccount       User?        @relation("UserToDonor")
+  
+  @@index([name])
+  @@index([mobileNo])
+  @@index([phoneNo])
+  @@index([cnicNo])
+  @@index([type])
+  @@index([status])
+  @@index([assignedToId])
+}
+
+model DonorBankAccount {
+  id            String    @id @default(cuid())
+  donorId       String
+  donor         Donor     @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  bankName      String
+  accountTitle  String
+  accountNumber String
+  iban          String?
+  branchName    String?
+  isPrimary     Boolean   @default(false)
+
+  companyId     String?
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([bankName, accountNumber])
+  @@index([donorId])
+}
+
+model DonorDocument {
+  id            String    @id @default(cuid())
+  donorId       String
+  donor         Donor     @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  documentType  String
+  fileName      String
+  filePath      String
+  fileSize      Int?
+  mimeType      String?
+  notes         String?
+
+  companyId     String?
+  company       Company?  @relation(fields: [companyId], references: [id])
+
+  createdAt     DateTime  @default(now())
+
+  @@index([donorId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 7: DONEE / BENEFICIARY (مستحق)
+// ════════════════════════════════════════════════════════════════
+
+model Donee {
+  id                 String       @id @default(cuid())
+
+  name               String
+  fatherName         String?      
+  gender             Gender       @default(MALE)
+  dob                DateTime?    @db.Date
+  cnicNo             String?      @unique
+  religion           String?      
+  nationality        String?      
+  qualification      String?      
+
+  contactPerson      String?      
+  phoneNo            String?      
+  mobileNo           String?      
+  emailId            String?      
+  address            String?      
+
+  cityId             String?
+  city               City?        @relation(fields: [cityId], references: [id])
+  districtId         String?
+  district           District?    @relation(fields: [districtId], references: [id])
+  provinceId         String?
+  province           Province?    @relation(fields: [provinceId], references: [id])
+  countryId          String?
+  country            Country?     @relation(fields: [countryId], references: [id])
+
+  homeStatus         String?      
+  familyMembers      Int?         
+  menMembers         Int?         
+  womenMembers       Int?         
+  boyMembers         Int?         
+  girlMembers        Int?         
+
+  familyIncome       Decimal?     @db.Decimal(15, 2)
+  personalIncome     Decimal?     @db.Decimal(15, 2)
+
+  workAbility        String?      
+  problemType        String?      
+  caseHistory        String?      
+  remarks            String?      
+  donorType          String?      
+
+  ntnNo              String?      
+  introducerName     String?      
+  introducerPhone    String?      
+  registeredNo       String?      
+  membershipNo       String?      
+  membershipDate     DateTime?    @db.Date
+  caseCoordinator    String?      
+
+  bankAccountTitle   String?      
+  bankAccountNo      String?      
+  bankName           String?      
+
+  // ★★ زکوٰۃ اہلیت اور تصدیق ★★
+  isSyed             Boolean      @default(false)
+  hashimiFamilyCheck Boolean      @default(false)
+  nisabStatus        NisabStatus  @default(UNKNOWN)
+  zakatEligible      Boolean      @default(false)
+  lastEligibilityCheck DateTime?
+  eligibilityNotes   String?
+
+  isVerified         Boolean      @default(false)
+  verifiedAt         DateTime?
+  verifiedBy         String?
+  verificationNotes  String?
+  
+  status             DoneeStatus  @default(PENDING)
+  isOldHomeResident  Boolean      @default(false)
+
+  assignedToId       String?
+  assignedTo         User?        @relation("AssignedToDonee", fields: [assignedToId], references: [id])
+
+  tags               DoneeTag[]
+  bankAccounts       DoneeBankAccount[]
+  documents          DoneeDocument[]
+  assessments        DoneeAssessment[]
+  
+  // Links to Details and Lines
+  donationDetails    DonationDetail[]
+  disbursementLines  DisbursementLine[]
+
+  sponsorships       Sponsorship[]
+  contactLogs        ContactLog[]       @relation("DoneeContact")
+  oldHomeDetails     OldHomeResident?
+
+  companyId          String?
+  company            Company?     @relation(fields: [companyId], references: [id])
+
+  // پورٹل لاگ ان کے لیے
+  userAccount        User?        @relation("UserToDonee")
+  
+  createdById        String
+  createdBy          User         @relation("DoneeCreatedBy", fields: [createdById], references: [id])
+  deletedAt          DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  journalLines       JournalLine[]
+  
+  @@index([name])
+  @@index([cnicNo])
+  @@index([mobileNo])
+  @@index([isSyed])
+  @@index([zakatEligible])
+  @@index([nisabStatus])
+  @@index([status])
+  @@index([problemType])
+  @@index([assignedToId])
+  @@index([isOldHomeResident])
+}
+
+model DoneeBankAccount {
+  id            String    @id @default(cuid())
+  doneeId       String
+  donee         Donee     @relation(fields: [doneeId], references: [id], onDelete: Cascade)
+
+  bankName      String
+  accountTitle  String
+  accountNumber String
+  iban          String?
+  branchName    String?
+  isPrimary     Boolean   @default(false)
+
+  companyId     String?
+  company       Company?  @relation(fields: [companyId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([bankName, accountNumber])
+  @@index([doneeId])
+}
+
+model DoneeDocument {
+  id            String    @id @default(cuid())
+  doneeId       String
+  donee         Donee     @relation(fields: [doneeId], references: [id], onDelete: Cascade)
+
+  documentType  String
+  fileName      String
+  filePath      String
+  fileSize      Int?
+  mimeType      String?
+  notes         String?
+  
+  companyId     String?
+  company       Company?  @relation(fields: [companyId], references: [id])
+  createdAt     DateTime  @default(now())
+
+  @@index([doneeId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 8: DONEE ASSESSMENT (فیلڈ وزٹ رپورٹ)
+// ════════════════════════════════════════════════════════════════
+
+model DoneeAssessment {
+  id                  String                   @id @default(cuid())
+  assessmentNo        String                   @unique
+
+  doneeId             String
+  donee               Donee                    @relation(fields: [doneeId], references: [id])
+
+  assessmentDate      DateTime                 @db.Date
+  assessmentType      AssessmentType           @default(INITIAL)
+
+  conductedById       String
+  conductedBy         User                     @relation("AssessmentConductedBy", fields: [conductedById], references: [id])
+
+  housingStatus       String?
+  monthlyRent         Decimal?   @db.Decimal(15, 2)
+  householdMembers    Int?
+  workingMembers      Int?
+  dependentChildren   Int?
+  dependentElders     Int?
+
+  totalMonthlyIncome  Decimal?   @db.Decimal(15, 2)
+  totalMonthlyExpense Decimal?   @db.Decimal(15, 2)
+  monthlyDeficit      Decimal?   @db.Decimal(15, 2)
+  outstandingDebts    Decimal?   @db.Decimal(15, 2)
+
+  syedConfirmed       Boolean    @default(false)
+  nisabConfirmed      NisabStatus @default(UNKNOWN)
+  zakatEligibleNow    Boolean    @default(false)
+
+  recommendedAmount   Decimal?   @db.Decimal(15, 2)
+  recommendedDuration Int?       // مہینے
+  recommendation      AssessmentRecommendation @default(HOLD)
+  assessorNotes       String?
+
+  photos              Json?
+
+  isApproved          Boolean    @default(false)
+  approvedById        String?
+  approvedBy          User?      @relation("AssessmentApprovedBy", fields: [approvedById], references: [id])
+  approvalNotes       String?
+  
+  companyId           String?
+  company             Company?   @relation(fields: [companyId], references: [id])
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  @@index([doneeId])
+  @@index([assessmentDate])
+  @@index([assessmentType])
+  @@index([isApproved])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 9: DONATION PLEDGE (وعدۂ عطیہ)
+// ════════════════════════════════════════════════════════════════
+
+model DonationPledge {
+  id              String         @id @default(cuid())
+  pledgeNo        String         @unique
+
+  donorId         String
+  donor           Donor          @relation(fields: [donorId], references: [id])
+
+  pledgedAmount   Decimal        @db.Decimal(15, 2)
+  pledgeDate      DateTime       @db.Date
+  expectedDate    DateTime?      @db.Date
+
+  category        DonationCategory @default(GENERAL)
+  shariaType      ShariaType       @default(GENERAL)
+
+  earmarkedDoneeId String?
+
+  receivedAmount  Decimal        @default(0) @db.Decimal(15, 2)
+  remainingAmount Decimal        @default(0) @db.Decimal(15, 2)
+
+  status          PledgeStatus   @default(PENDING)
+  fulfilledAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  overdueAlertSent Boolean       @default(false)
+
+  donations       Donation[]     @relation("PledgeDonation")
+
+  reminderSent    Boolean        @default(false)
+  reminderCount   Int            @default(0)
+  lastReminderDate DateTime?
+
+  notes           String?
+
+  createdById     String
+  createdBy       User           @relation("PledgeCreatedBy", fields: [createdById], references: [id])
+  companyId       String?
+  company         Company?       @relation(fields: [companyId], references: [id])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([donorId])
+  @@index([status])
+  @@index([expectedDate])
+  @@index([pledgeDate])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 10: SPONSORSHIP (ماہانہ کفالت)
+// ════════════════════════════════════════════════════════════════
+
+model Sponsorship {
+  id              String             @id @default(cuid())
+  sponsorshipNo   String             @unique
+
+  donorId         String
+  donor           Donor              @relation(fields: [donorId], references: [id])
+
+  doneeId         String
+  donee           Donee              @relation(fields: [doneeId], references: [id])
+
+  monthlyAmount   Decimal            @db.Decimal(15, 2)
+  startMonth      DateTime           @db.Date
+  endMonth        DateTime?          @db.Date
+  totalMonths     Int?
+  totalAmount     Decimal?           @db.Decimal(15, 2)
+
+  shariaType      ShariaType
+  category        DonationCategory
+
+  status          SponsorshipStatus  @default(ACTIVE)
+  pausedAt        DateTime?
+  pauseReason     String?
+  endedAt         DateTime?
+  endReason       String?
+
+  notes           String?
+
+  donations       Donation[]
+  monthlyRecords  SponsorshipMonth[]
+
+  createdById     String
+  createdBy       User               @relation("SponsorshipCreatedBy", fields: [createdById], references: [id])
+
+  companyId       String?
+  company         Company?           @relation(fields: [companyId], references: [id])
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([donorId])
+  @@index([doneeId])
+  @@index([status])
+  @@index([startMonth])
+  @@index([endMonth])
+}
+
+model SponsorshipMonth {
+  id              String       @id @default(cuid())
+
+  sponsorshipId   String
+  sponsorship     Sponsorship  @relation(fields: [sponsorshipId], references: [id], onDelete: Cascade)
+
+  monthDate       DateTime     @db.Date
+  monthLabel      String       
+  expectedAmount  Decimal      @db.Decimal(15, 2)
+
+  isReceived      Boolean      @default(false)
+  receivedAmount  Decimal      @default(0) @db.Decimal(15, 2)
+  receivedDate    DateTime?
+
+  donationId      String?
+  donation        Donation?    @relation("SponsorshipMonthDonation", fields: [donationId], references: [id])
+
+  isDisbursed     Boolean      @default(false)
+  disbursedAmount Decimal      @default(0) @db.Decimal(15, 2)
+  disbursedDate   DateTime?
+
+  reminderSent     Boolean   @default(false)
+  reminderCount    Int       @default(0)
+  lastReminderDate DateTime?
+
+  notes           String?
+  companyId       String?
+  company         Company?     @relation(fields: [companyId], references: [id])
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([sponsorshipId, monthDate])
+  @@index([monthDate])
+  @@index([isReceived])
+  @@index([isDisbursed])
+  @@index([reminderSent, monthDate])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 11: NGO BANK ACCOUNTS
+// ════════════════════════════════════════════════════════════════
+
+model NGOBankAccount {
+  id              String          @id @default(cuid())
+  bankName        String
+  accountTitle    String
+  accountNumber   String          @unique
+  iban            String?
+  branchCode      String?
+  branchName      String?
+  accountType     BankAccountType @default(CURRENT)
+  isActive        Boolean         @default(true)
+
+  linkedAccountId String?         
+
+  currentBalance  Decimal         @default(0) @db.Decimal(15, 2)
+
+  lastReconciledDate    DateTime?
+  lastReconciledBalance Decimal?  @db.Decimal(15, 2)
+
+  donations           Donation[]
+  disbursementBatches DisbursementBatch[]
+  transactions        BankTransaction[]
+  
+  companyId         String?
+  company           Company?     @relation(fields: [companyId], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([bankName, accountNumber])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 12: DONATION MASTER (عطیہ کی مین رسید - Master Table)
+// ════════════════════════════════════════════════════════════════
+
+model Donation {
+  id               String            @id @default(cuid())
+  donationNo       String            @unique // رسید نمبر
+
+  donorId          String
+  donor            Donor             @relation(fields: [donorId], references: [id])
+
+  totalAmount      Decimal           @db.Decimal(15, 2) // کل رقم
+  receivedDate     DateTime          @db.Date
+
+  paymentMethod    PaymentMethod     @default(CASH)
+  bankAccountId    String?           // کس بینک میں پیسے آئے
+  bankAccount      NGOBankAccount?   @relation(fields: [bankAccountId], references: [id])
+  chequeNumber     String?
+  referenceNo      String?
+
+  status           DonationStatus    @default(RECEIVED)
+  
+  // Master-Detail & Schedule Relationships
+  details          DonationDetail[]  
+  schedules        DonationSchedule[] 
+
+  // Pledges & Sponsorships Links
+  pledgeId         String?
+  pledge           DonationPledge?   @relation("PledgeDonation", fields: [pledgeId], references: [id])
+  sponsorshipId    String?
+  sponsorship      Sponsorship?      @relation(fields: [sponsorshipId], references: [id])
+  sponsorshipMonth DateTime?         @db.Date
+  sponsorshipMonths SponsorshipMonth[] @relation("SponsorshipMonthDonation")
+
+  adminDeduction   Decimal           @default(0) @db.Decimal(15, 2)
+  adminPercentage  Decimal           @default(0) @db.Decimal(5, 2)
+
+  receipt          DonationReceipt?
+  journalEntries   JournalEntry[]    @relation("DonationJournal")
+
+  voidedAt         DateTime?
+  voidReason       String?
+  deletedAt        DateTime?
+  notes            String?
+
+  createdById      String
+  createdBy        User              @relation("DonationCreatedBy", fields: [createdById], references: [id])
+
+  companyId        String?
+  company          Company?          @relation(fields: [companyId], references: [id])
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([donorId])
+  @@index([receivedDate])
+  @@index([donationNo])
+  @@index([pledgeId])
+  @@index([sponsorshipId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 12-B: DONATION DETAIL (عطیہ کی تفصیل / پروگرام - Detail Table)
+// ════════════════════════════════════════════════════════════════
+
+model DonationDetail {
+  id               String            @id @default(cuid())
+  
+  donationId       String
+  donation         Donation          @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  amount           Decimal           @db.Decimal(15, 2) // اس مخصوص ڈونی/پروگرام کی کل رقم
+
+  doneeId          String?
+  donee            Donee?            @relation(fields: [doneeId], references: [id])
+
+  category         DonationCategory  @default(GENERAL)
+  shariaType       ShariaType        @default(GENERAL)
+  frequency        DonationFrequency @default(ONE_TIME)
+  costCenterId     String?
+  costCenter       CostCenter?       @relation(fields: [costCenterId], references: [id])
+
+  periodMonths     Int               @default(1) // کتنے ماہ کے لیے رقم آئی ہے؟ (مثلاً 6)
+  startingMonth    Int?              // کس ماہ سے دینا شروع کرنا ہے؟
+  startingYear     Int?              // کس سال سے؟
+
+  schedules        DonationSchedule[]
+
+  notes            String?
+  
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([donationId])
+  @@index([doneeId])
+  @@index([costCenterId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 12-C: DONATION SCHEDULE (ماہانہ تقسیم - 3rd Table)
+// ════════════════════════════════════════════════════════════════
+
+model DonationSchedule {
+  id               String            @id @default(cuid())
+  
+  donationId       String
+  donation         Donation          @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  donationDetailId String
+  donationDetail   DonationDetail    @relation(fields: [donationDetailId], references: [id], onDelete: Cascade)
+
+  amount           Decimal           @db.Decimal(15, 2) // اس مخصوص مہینے کی قسط (مثلاً 60k/6 = 10,000)
+
+  targetMonth      Int               // 1 to 12
+  targetYear       Int               // 2026, etc.
+
+  isDisbursed      Boolean           @default(false)
+  disbursementId   String?           // جب یہ ادا ہو جائے گا تو اس کا لنک یہاں آئے گا
+  disbursement     DisbursementLine? @relation(fields: [disbursementId], references: [id])
+  
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([donationId]) 
+  @@index([donationDetailId])
+  @@index([targetMonth, targetYear])
+  @@index([isDisbursed])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 13: DONATION RECEIPT (رسید)
+// ════════════════════════════════════════════════════════════════
+
+model DonationReceipt {
+  id              String                 @id @default(cuid())
+  receiptNo       String                 @unique
+
+  donationId      String                 @unique
+  donation        Donation               @relation(fields: [donationId], references: [id])
+
+  issuedDate      DateTime               @db.Date
+  issuedById      String
+  issuedBy        User                   @relation("ReceiptIssuedBy", fields: [issuedById], references: [id])
+
+  templateUsed    String?                
+
+  deliveryMethod  ReceiptDeliveryMethod? 
+  deliveredAt     DateTime?
+  deliveredTo     String?                
+
+  pdfPath         String?
+
+  isCancelled     Boolean                @default(false)
+  cancelledAt     DateTime?
+  cancelReason    String?
+  
+  companyId       String?
+  company         Company?     @relation(fields: [companyId], references: [id])
+  createdAt       DateTime               @default(now())
+
+  @@index([issuedDate])
+  @@index([issuedById])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 14: DISBURSEMENT BATCH (اکٹھی ادائیگی کا ماسٹر ٹیبل)
+// ════════════════════════════════════════════════════════════════
+
+model DisbursementBatch {
+  id                  String             @id @default(cuid())
+  batchNo             String             @unique // مثلاً: DB-2026-06-01
+
+  totalAmount         Decimal            @db.Decimal(15, 2)
+  disbursementDate    DateTime           @db.Date
+  
+  paymentMethod       PaymentMethod      @default(BANK_TRANSFER)
+  bankAccountId       String?            // کس بینک سے اکٹھے پیسے گئے
+  bankAccount         NGOBankAccount?    @relation(fields: [bankAccountId], references: [id])
+  referenceNo         String?            // بینک کا بلک ریفرنس
+
+  status              DisbursementStatus @default(PENDING)
+  bulkUploadId        String?            // ایکسل اپلوڈ کا لنک
+  bulkUpload          BulkUpload?        @relation(fields: [bulkUploadId], references: [id])
+
+  lines               DisbursementLine[]
+  journalEntries      JournalEntry[]     @relation("DisbursementBatchJournal")
+
+  createdById         String
+  createdBy           User               @relation("DisbursementCreatedBy", fields: [createdById], references: [id])
+  approvedById        String?
+  approvedBy          User?              @relation("DisbursementApprovedBy", fields: [approvedById], references: [id])
+  approvedAt          DateTime?
+  rejectionReason     String?
+
+  companyId           String?
+  company             Company?           @relation(fields: [companyId], references: [id])
+  
+  notes               String?
+  version             Int                @default(1)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([disbursementDate])
+  @@index([status])
+  @@index([bulkUploadId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 15: DISBURSEMENT LINE (ہر ڈونی کی الگ ادائیگی - Detail Table)
+// ════════════════════════════════════════════════════════════════
+
+model DisbursementLine {
+  id                  String             @id @default(cuid())
+  
+  batchId             String
+  batch               DisbursementBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  doneeId             String
+  donee               Donee              @relation(fields: [doneeId], references: [id])
+
+  amount              Decimal            @db.Decimal(15, 2)
+  
+  donationSchedules   DonationSchedule[]
+
+  status              String             @default("PENDING") // PENDING, SUCCESS, FAILED
+  
+  doneeBankName       String?
+  doneeBankAccount    String?
+  doneeAccountTitle   String?
+
+  notes               String?
+  createdAt           DateTime           @default(now())
+  auditLogs           DisbursementAuditLog[]
+
+  @@index([batchId])
+  @@index([doneeId])
+  @@index([status])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 15.5: DISBURSEMENT AUDIT LOG (تغییرات کی آڈٹ لاگ)
+// ════════════════════════════════════════════════════════════════
+
+model DisbursementAuditLog {
+  id          String   @id @default(cuid())
+  lineId      String
+  line        DisbursementLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  field       String   // 'doneeId' or 'amount'
+  oldValue    String?  // null for initial creation
+  newValue    String?
+  changedAt   DateTime @default(now())
+
+  @@index([lineId])
+  @@index([userId])
+  @@index([changedAt])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 16: CHART OF ACCOUNTS
+// ════════════════════════════════════════════════════════════════
+
+model Account {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  name            String
+  nameUrdu        String?
+  type            AccountType
+  description     String?
+
+  parentId        String?
+  parent          Account?     @relation("AccountHierarchy", fields: [parentId], references: [id])
+  children        Account[]    @relation("AccountHierarchy")
+
+  fundType        FundType?
+
+  isActive        Boolean      @default(true)
+  isSystemAccount Boolean      @default(false)
+
+  openingBalance  Decimal      @default(0) @db.Decimal(15, 2)
+  currentBalance  Decimal      @default(0) @db.Decimal(15, 2)
+
+  journalLines    JournalLine[]
+  budgetItems     BudgetItem[]
+
+  companyId       String?
+  company         Company?     @relation(fields: [companyId], references: [id])
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([code])
+  @@index([type])
+  @@index([parentId])
+  @@index([fundType])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 17: COST CENTER
+// ════════════════════════════════════════════════════════════════
+
+model CostCenter {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  name          String
+  nameUrdu      String?
+  description   String?
+
+  parentId      String?
+  parent        CostCenter?  @relation("CostCenterHierarchy", fields: [parentId], references: [id])
+  children      CostCenter[] @relation("CostCenterHierarchy")
+
+  isActive      Boolean      @default(true)
+
+  journalLines  JournalLine[]
+  budgetItems   BudgetItem[]
+  expenses      Expense[]
+  distributions AnalyticalDistribution[] @relation("CostCenterDistributions")
+  
+  companyId     String?
+  company       Company?     @relation(fields: [companyId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([code])
+  @@index([parentId])
+  
+  donationDetails DonationDetail[]
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 18: JOURNAL ENTRY
+// ════════════════════════════════════════════════════════════════
+
+model JournalEntry {
+  id              String        @id @default(cuid())
+  entryNo         String        @unique
+
+  date            DateTime      @db.Date
+  description     String
+  reference       String?
+  entryType       String
+
+  fundType        FundType?
+  status          JournalStatus @default(DRAFT)
+
+  totalDebit      Decimal       @db.Decimal(15, 2)
+  totalCredit     Decimal       @db.Decimal(15, 2)
+
+  donationId      String?
+  donation        Donation?     @relation("DonationJournal", fields: [donationId], references: [id])
+
+  disbursementBatchId String?
+  disbursementBatch   DisbursementBatch? @relation("DisbursementBatchJournal", fields: [disbursementBatchId], references: [id])
+
+  expenseId       String?
+  expense         Expense?      @relation("ExpenseJournal", fields: [expenseId], references: [id])
+
+  payrollId       String?
+  payroll         Payroll?      @relation("PayrollJournal", fields: [payrollId], references: [id])
+
+  fundReallocation FundReallocation? @relation("ReallocationJournal")
+
+  fiscalYearId    String?
+  fiscalYear      FiscalYear?   @relation(fields: [fiscalYearId], references: [id])
+
+  createdById     String
+  createdBy       User          @relation("JournalCreatedBy", fields: [createdById], references: [id])
+  approvedById    String?
+  approvedBy      User?         @relation("JournalApprovedBy", fields: [approvedById], references: [id])
+  approvedAt      DateTime?
+
+  voidedAt        DateTime?
+  voidReason      String?
+  notes           String?
+
+  currencyId      String?
+  currency        Currency?     @relation(fields: [currencyId], references: [id])
+  exchangeRate    Decimal       @default(1.0) @db.Decimal(15, 6)
+
+  lines           JournalLine[]
+  
+  companyId       String?
+  company         Company?      @relation(fields: [companyId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([date])
+  @@index([entryType])
+  @@index([status])
+  @@index([donationId])
+  @@index([disbursementBatchId])
+  @@index([expenseId])
+  @@index([payrollId])
+  @@index([fiscalYearId])
+}
+
+model JournalLine {
+  id              String        @id @default(cuid())
+
+  journalEntryId  String
+  journalEntry    JournalEntry  @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+
+  accountId       String
+  account         Account       @relation(fields: [accountId], references: [id])
+
+  costCenterId    String?
+  costCenter      CostCenter?   @relation(fields: [costCenterId], references: [id])
+
+  debitAmount     Decimal       @default(0) @db.Decimal(15, 2)
+  creditAmount    Decimal       @default(0) @db.Decimal(15, 2)
+
+  foreignDebit    Decimal       @default(0) @db.Decimal(15, 2)
+  foreignCredit   Decimal       @default(0) @db.Decimal(15, 2)
+
+  narration       String?
+  distributions   AnalyticalDistribution[]
+
+  donorId         String?
+  donor           Donor?        @relation(fields: [donorId], references: [id])
+
+  doneeId         String?
+  donee           Donee?        @relation(fields: [doneeId], references: [id])
+  
+  companyId       String?
+  company         Company?      @relation(fields: [companyId], references: [id])
+  createdAt       DateTime      @default(now())
+
+  @@index([journalEntryId])
+  @@index([accountId])
+  @@index([costCenterId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 19: FUND MANAGEMENT
+// ════════════════════════════════════════════════════════════════
+
+model Fund {
+  id                  String   @id @default(cuid())
+  type                FundType @unique
+  name                String
+  nameUrdu            String?
+  description         String?
+
+  totalReceived       Decimal  @default(0) @db.Decimal(15, 2)
+  totalAllocated      Decimal  @default(0) @db.Decimal(15, 2)
+  totalDisbursed      Decimal  @default(0) @db.Decimal(15, 2)
+  totalExpenses       Decimal  @default(0) @db.Decimal(15, 2)
+  totalReallocatedIn  Decimal  @default(0) @db.Decimal(15, 2)
+  totalReallocatedOut Decimal  @default(0) @db.Decimal(15, 2)
+  balance             Decimal  @default(0) @db.Decimal(15, 2)
+
+  isRestricted        Boolean  @default(false)
+  restrictions        String?  
+
+  reallocationsFrom   FundReallocation[] @relation("FromFund")
+  reallocationsTo     FundReallocation[] @relation("ToFund")
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model FundReallocation {
+  id              String    @id @default(cuid())
+  reallocationNo  String    @unique
+
+  fromFundId      String
+  fromFund        Fund      @relation("FromFund", fields: [fromFundId], references: [id])
+
+  toFundId        String
+  toFund          Fund      @relation("ToFund", fields: [toFundId], references: [id])
+
+  amount          Decimal   @db.Decimal(15, 2)
+  date            DateTime  @db.Date
+  reason          String
+
+  status          String    @default("pending")
+  
+  approvedById    String?
+  approvedBy      User?     @relation("ReallocationApprovedBy", fields: [approvedById], references: [id])
+  approvedAt      DateTime?
+  rejectionReason String?
+
+  journalEntryId  String?   @unique
+  journalEntry    JournalEntry? @relation("ReallocationJournal", fields: [journalEntryId], references: [id])
+
+  notes           String?
+  createdAt       DateTime  @default(now())
+
+  @@index([fromFundId])
+  @@index([toFundId])
+  @@index([date])
+  @@index([status])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 20: BANK TRANSACTIONS & RECONCILIATION
+// ════════════════════════════════════════════════════════════════
+
+model BankTransaction {
+  id              String         @id @default(cuid())
+
+  bankAccountId   String
+  bankAccount     NGOBankAccount @relation(fields: [bankAccountId], references: [id])
+
+  date            DateTime       @db.Date
+  description     String
+  referenceNumber String?
+  valueDate       DateTime?      @db.Date
+
+  debitAmount     Decimal        @default(0) @db.Decimal(15, 2)
+  creditAmount    Decimal        @default(0) @db.Decimal(15, 2)
+  balance         Decimal        @db.Decimal(15, 2)
+
+  isReconciled    Boolean        @default(false)
+  reconciledAt    DateTime?
+  reconciledBy    String?
+  journalEntryId  String?
+
+  bulkUploadId    String?
+  bulkUpload      BulkUpload?    @relation(fields: [bulkUploadId], references: [id])
+
+  notes           String?
+  createdAt       DateTime       @default(now())
+
+  @@index([bankAccountId])
+  @@index([date])
+  @@index([isReconciled])
+  @@index([bulkUploadId])
+  @@index([referenceNumber])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 21: BULK UPLOAD
+// ════════════════════════════════════════════════════════════════
+
+model BulkUpload {
+  id              String           @id @default(cuid())
+  uploadNo        String           @unique
+
+  fileName        String
+  filePath        String
+  fileType        String           
+  fileSize        Int?
+
+  uploadType      String
+  uploadDate      DateTime         @default(now())
+
+  totalRows       Int              @default(0)
+  matchedRows     Int              @default(0)
+  unmatchedRows   Int              @default(0)
+  processedRows   Int              @default(0)
+  errorRows       Int              @default(0)
+  errorDetails    Json?
+
+  status          BulkUploadStatus @default(UPLOADED)
+
+  uploadedById    String
+  uploadedBy      User             @relation("BulkUploadedBy", fields: [uploadedById], references: [id])
+
+  processedAt     DateTime?
+  notes           String?
+
+  disbursementBatches DisbursementBatch[]
+  bankTransactions    BankTransaction[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([uploadDate])
+  @@index([status])
+  @@index([uploadType])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 22: CONTACT LOG / CRM
+// ════════════════════════════════════════════════════════════════
+
+model ContactLog {
+  id              String         @id @default(cuid())
+
+  donorId         String?
+  donor           Donor?         @relation("DonorContact", fields: [donorId], references: [id])
+
+  doneeId         String?
+  donee           Donee?         @relation("DoneeContact", fields: [doneeId], references: [id])
+
+  channel         ContactChannel
+  purpose         ContactPurpose @default(GENERAL)
+  contactDate     DateTime       @db.Date
+  contactTime     String?        
+  duration        Int?           
+
+  createdById     String
+  createdBy       User           @relation("ContactLogCreatedBy", fields: [createdById], references: [id])
+
+  summary         String
+  outcome         String?
+  isSuccessful    Boolean        @default(false)
+
+  followUpRequired Boolean       @default(false)
+  followUpDate     DateTime?     @db.Date
+  followUpNotes    String?
+  isFollowUpDone   Boolean       @default(false)
+
+  notes           String?
+  createdAt       DateTime       @default(now())
+
+  @@index([donorId, contactDate])
+  @@index([doneeId, contactDate])
+  @@index([channel])
+  @@index([purpose])
+  @@index([followUpDate])
+  @@index([followUpRequired, isFollowUpDone])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 23: REMINDER SYSTEM
+// ════════════════════════════════════════════════════════════════
+
+model Reminder {
+  id              String    @id @default(cuid())
+
+  targetType      String    
+  donorId         String?
+  doneeId         String?
+  sponsorshipId   String?
+  donationId      String?
+
+  reminderType    String
+  title           String
+  message         String
+
+  scheduledDate   DateTime  @db.Date
+  scheduledTime   String?   
+  sentDate        DateTime?
+
+  sendViaEmail    Boolean   @default(false)
+  sendViaSMS      Boolean   @default(false)
+  sendViaWhatsApp Boolean   @default(false)
+  sendViaPush     Boolean   @default(false)
+
+  isSent          Boolean   @default(false)
+  isRead          Boolean   @default(false)
+  isCancelled     Boolean   @default(false)
+  attempt         Int       @default(0)
+  maxAttempts     Int       @default(4)
+  lastAttemptDate DateTime?
+  failureReason   String?
+
+  response        String?
+  notes           String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([scheduledDate])
+  @@index([isSent, scheduledDate])
+  @@index([targetType])
+  @@index([donorId])
+  @@index([sponsorshipId])
+  @@index([reminderType])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 24: MESSAGE TEMPLATES
+// ════════════════════════════════════════════════════════════════
+
+model MessageTemplate {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  nameUrdu    String?
+  channel     String
+  subject     String?        
+  body        String
+  purpose     ContactPurpose
+  language    String         @default("ur")
+  isActive    Boolean        @default(true)
+  usageCount  Int            @default(0)
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([channel])
+  @@index([purpose])
+  @@index([isActive])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 25: EXPENSE MANAGEMENT
+// ════════════════════════════════════════════════════════════════
+
+model Expense {
+  id              String          @id @default(cuid())
+  expenseNo       String          @unique
+
+  date            DateTime        @db.Date
+  description     String
+  amount          Decimal         @db.Decimal(15, 2)
+
+  expenseCategory ExpenseCategory
+  costCenterId    String
+  costCenter      CostCenter      @relation(fields: [costCenterId], references: [id])
+
+  fundType        FundType?
+  paymentMethod   PaymentMethod   @default(CASH)
+
+  vendorName      String?
+  vendorContact   String?
+  vendorDetails   String?
+
+  receiptNumber   String?
+  receiptImage    String?
+  invoiceNumber   String?
+
+  status          ExpenseStatus   @default(PENDING)
+
+  createdById     String
+  createdBy       User            @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+  approvedById    String?
+  approvedBy      User?           @relation("ExpenseApprovedBy", fields: [approvedById], references: [id])
+  approvedAt      DateTime?
+  rejectionReason String?
+
+  voidedAt        DateTime?
+  voidReason      String?
+  deletedAt       DateTime?
+
+  notes           String?
+  oldHomeExpense  OldHomeExpense? @relation("OldHomeExpenseLink")
+
+  journalEntries  JournalEntry[]  @relation("ExpenseJournal")
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([date])
+  @@index([costCenterId])
+  @@index([expenseCategory])
+  @@index([status])
+  @@index([fundType])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 26: HR - EMPLOYEES
+// ════════════════════════════════════════════════════════════════
+
+model Employee {
+  id              String         @id @default(cuid())
+  employeeCode    String         @unique
+
+  userId          String?        @unique
+  user            User?          @relation(fields: [userId], references: [id])
+
+  fullName        String
+  fatherHusbandName String?
+  gender          Gender         @default(MALE)
+  cnic            String?        @unique
+  phone           String
+  email           String?
+  address         String?
+  dateOfBirth     DateTime?
+
+  designation     String
+  department      String?
+  joiningDate     DateTime       @db.Date
+  leavingDate     DateTime?      @db.Date
+  leavingReason   String?
+  status          EmployeeStatus @default(ACTIVE)
+
+  costCenterId    String?
+
+  basicSalary     Decimal        @db.Decimal(15, 2)
+  allowances      Decimal        @default(0) @db.Decimal(15, 2)
+  dedctions       Decimal        @default(0) @db.Decimal(15, 2) 
+  deductions      Decimal        @default(0) @db.Decimal(15, 2)
+  netSalary       Decimal        @db.Decimal(15, 2)
+
+  bankName        String?
+  accountTitle    String?
+  accountNumber   String?
+  iban            String?
+
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+
+  notes           String?
+
+  attendances     Attendance[]
+  payrollItems    PayrollItem[]
+  documents       EmployeeDocument[]
+
+  deletedAt       DateTime?
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([employeeCode])
+  @@index([status])
+  @@index([department])
+  @@index([costCenterId])
+  @@index([userId])
+}
+
+model EmployeeDocument {
+  id            String    @id @default(cuid())
+  employeeId    String
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  documentType  String    
+  fileName      String
+  filePath      String
+  fileSize      Int?
+  notes         String?
+
+  createdAt     DateTime  @default(now())
+
+  @@index([employeeId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 27: HR - ATTENDANCE
+// ════════════════════════════════════════════════════════════════
+
+model Attendance {
+  id            String         @id @default(cuid())
+
+  employeeId    String
+  employee      Employee       @relation(fields: [employeeId], references: [id])
+
+  date          DateTime       @db.Date
+  type          AttendanceType @default(PRESENT)
+
+  checkIn       DateTime?
+  checkOut      DateTime?
+  workingHours  Decimal?       @db.Decimal(4, 2)
+  overtime      Decimal?       @db.Decimal(4, 2)
+
+  leaveType     String?        
+  leaveReason   String?
+
+  notes         String?
+  createdAt     DateTime       @default(now())
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([type])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 28: HR - PAYROLL
+// ════════════════════════════════════════════════════════════════
+
+model Payroll {
+  id                String        @id @default(cuid())
+  payrollNo         String        @unique
+
+  month             Int           
+  year              Int
+  payrollDate       DateTime      @db.Date
+
+  totalBasicSalary  Decimal       @db.Decimal(15, 2)
+  totalAllowances   Decimal       @default(0) @db.Decimal(15, 2)
+  totalDeductions   Decimal       @default(0) @db.Decimal(15, 2)
+  totalOvertime     Decimal       @default(0) @db.Decimal(15, 2)
+  totalNetSalary    Decimal       @db.Decimal(15, 2)
+
+  costCenterId      String?
+  status            PayrollStatus @default(DRAFT)
+  approvedAt        DateTime?
+  approvedBy        String?
+  paidAt            DateTime?
+
+  notes             String?
+
+  items             PayrollItem[]
+  journalEntries    JournalEntry[] @relation("PayrollJournal")
+
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([month, year])
+  @@index([year, month])
+  @@index([status])
+}
+
+model PayrollItem {
+  id              String        @id @default(cuid())
+
+  payrollId       String
+  payroll         Payroll       @relation(fields: [payrollId], references: [id], onDelete: Cascade)
+
+  employeeId      String
+  employee        Employee      @relation(fields: [employeeId], references: [id])
+
+  basicSalary     Decimal       @db.Decimal(15, 2)
+  allowances      Decimal       @default(0) @db.Decimal(15, 2)
+  overtime        Decimal       @default(0) @db.Decimal(15, 2)
+
+  absentDays      Int           @default(0)
+  absentDeduction Decimal       @default(0) @db.Decimal(15, 2)
+  lateDeduction   Decimal       @default(0) @db.Decimal(15, 2)
+  otherDeductions Decimal       @default(0) @db.Decimal(15, 2)
+  totalDeductions Decimal       @default(0) @db.Decimal(15, 2)
+
+  netSalary       Decimal       @db.Decimal(15, 2)
+
+  isPaid          Boolean       @default(false)
+  paidDate        DateTime?
+  paymentMethod   PaymentMethod?
+  transactionRef  String?
+
+  notes           String?
+  createdAt       DateTime      @default(now())
+
+  @@unique([payrollId, employeeId])
+  @@index([employeeId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 29: MAAN GHAR (ماں گھر / اولڈ ہوم)
+// ════════════════════════════════════════════════════════════════
+
+model OldHomeResident {
+  id              String           @id @default(cuid())
+  doneeId         String           @unique
+  donee           Donee            @relation(fields: [doneeId], references: [id])
+
+  admissionDate   DateTime         @db.Date
+  dischargeDate   DateTime?        @db.Date
+  dischargeReason String?
+  roomNumber      String?
+  bedNumber       String?
+
+  medicalCondition String?
+  medications      String?
+  specialNeeds     String?
+  doctorName       String?
+  doctorPhone      String?
+
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+  emergencyContactAddress  String?
+
+  isActive        Boolean          @default(true)
+  notes           String?
+
+  monthlyExpenses OldHomeExpense[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model OldHomeExpense {
+  id              String           @id @default(cuid())
+
+  residentId      String?
+  resident        OldHomeResident? @relation(fields: [residentId], references: [id])
+
+  date            DateTime         @db.Date
+  category        String
+  description     String
+  amount          Decimal          @db.Decimal(15, 2)
+  paymentMethod   PaymentMethod?
+
+  receiptNumber   String?
+  receiptImage    String?
+
+  expenseId       String?          @unique
+  expense         Expense?         @relation("OldHomeExpenseLink", fields: [expenseId], references: [id])
+
+  notes           String?
+  createdAt       DateTime         @default(now())
+
+  @@index([date])
+  @@index([category])
+  @@index([residentId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 30: BUDGET
+// ════════════════════════════════════════════════════════════════
+
+model Budget {
+  id              String        @id @default(cuid())
+  name            String
+  fiscalYear      Int
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date
+  status          BudgetStatus  @default(DRAFT)
+
+  totalBudget     Decimal       @default(0) @db.Decimal(15, 2)
+
+  approvedAt      DateTime?
+  approvedBy      String?
+  notes           String?
+
+  items           BudgetItem[]
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([fiscalYear])
+  @@index([status])
+}
+
+model BudgetItem {
+  id              String       @id @default(cuid())
+
+  budgetId        String
+  budget          Budget       @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  accountId       String
+  account         Account      @relation(fields: [accountId], references: [id])
+
+  costCenterId    String?
+  costCenter      CostCenter?  @relation(fields: [costCenterId], references: [id])
+
+  jan             Decimal      @default(0) @db.Decimal(15, 2)
+  feb             Decimal      @default(0) @db.Decimal(15, 2)
+  mar             Decimal      @default(0) @db.Decimal(15, 2)
+  apr             Decimal      @default(0) @db.Decimal(15, 2)
+  may             Decimal      @default(0) @db.Decimal(15, 2)
+  jun             Decimal      @default(0) @db.Decimal(15, 2)
+  jul             Decimal      @default(0) @db.Decimal(15, 2)
+  aug             Decimal      @default(0) @db.Decimal(15, 2)
+  sep             Decimal      @default(0) @db.Decimal(15, 2)
+  oct             Decimal      @default(0) @db.Decimal(15, 2)
+  nov             Decimal      @default(0) @db.Decimal(15, 2)
+  dec             Decimal      @default(0) @db.Decimal(15, 2)
+
+  annualTotal     Decimal      @default(0) @db.Decimal(15, 2)
+  actualTotal     Decimal      @default(0) @db.Decimal(15, 2)
+  variance        Decimal      @default(0) @db.Decimal(15, 2)
+
+  createdAt       DateTime     @default(now())
+
+  @@index([budgetId])
+  @@index([accountId])
+  @@index([costCenterId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 31: FISCAL YEAR
+// ════════════════════════════════════════════════════════════════
+
+model FiscalYear {
+  id              String         @id @default(cuid())
+  year            Int            @unique
+  label           String         
+  startDate       DateTime       @db.Date
+  endDate         DateTime       @db.Date
+  isCurrent       Boolean        @default(false)
+  isClosed        Boolean        @default(false)
+  closedAt        DateTime?
+  closedBy        String?
+
+  journalEntries  JournalEntry[]
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 32: ADMIN DEDUCTION CONFIG
+// ════════════════════════════════════════════════════════════════
+
+model AdminDeductionConfig {
+  id                     String    @id @default(cuid())
+  fiscalYear             Int       @unique
+  maxPercentage          Decimal   @db.Decimal(5, 2)   
+  totalDonationsReceived Decimal   @default(0) @db.Decimal(15, 2)
+  totalAdminExpenses     Decimal   @default(0) @db.Decimal(15, 2)
+  currentPercentage      Decimal   @default(0) @db.Decimal(5, 2)
+  isOverLimit            Boolean   @default(false)
+  alertSentAt            DateTime?
+
+  updatedAt              DateTime  @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 33: SCHEDULED REPORTS
+// ════════════════════════════════════════════════════════════════
+
+model ScheduledReport {
+  id              String    @id @default(cuid())
+  reportType      String
+  name            String
+  frequency       String    
+  nextRunDate     DateTime
+  lastRunDate     DateTime?
+  recipientEmails Json
+  filters         Json?
+  isActive        Boolean   @default(true)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([nextRunDate])
+  @@index([isActive])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 34: AUDIT LOG
+// ════════════════════════════════════════════════════════════════
+
+model AuditLog {
+  id              String    @id @default(cuid())
+
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+
+  action          String
+  tableName       String
+  recordId        String?
+  description     String?
+
+  oldValues       Json?
+  newValues       Json?
+
+  ipAddress       String?
+  userAgent       String?
+
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+  @@index([tableName])
+  @@index([action])
+  @@index([createdAt])
+  @@index([recordId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 35: SETTINGS
+// ════════════════════════════════════════════════════════════════
+
+model Setting {
+  id              String    @id @default(cuid())
+  key             String    @unique
+  value           String
+  valueType       String    @default("string")
+  description     String?
+  group           String?
+  isEditable      Boolean   @default(true)
+
+  updatedAt       DateTime  @updatedAt
+
+  @@index([group])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 36: NOTIFICATIONS
+// ════════════════════════════════════════════════════════════════
+
+model Notification {
+  id              String    @id @default(cuid())
+
+  userId          String?
+  title           String
+  message         String
+  type            String    
+  category        String?
+  link            String?
+  icon            String?
+
+  isRead          Boolean   @default(false)
+  readAt          DateTime?
+  expiresAt       DateTime?
+
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 37: NUMBER SEQUENCE
+// ════════════════════════════════════════════════════════════════
+
+model NumberSequence {
+  id              String    @id @default(cuid())
+  prefix          String    @unique
+  currentYear     Int
+  currentNumber   Int       @default(0)
+  format          String    @default("{PREFIX}-{YEAR}-{NUMBER}")
+
+  updatedAt       DateTime  @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 38: ANALYTICAL DISTRIBUTION (تجزیاتی تقسیم)
+// ════════════════════════════════════════════════════════════════
+
+model AnalyticalDistribution {
+  id              String      @id @default(cuid())
+  
+  journalLineId   String
+  journalLine     JournalLine @relation(fields: [journalLineId], references: [id], onDelete: Cascade)
+  
+  costCenterId    String
+  costCenter      CostCenter  @relation("CostCenterDistributions", fields: [costCenterId], references: [id])
+  
+  percentage      Decimal     @db.Decimal(5, 2)  
+  amount          Decimal     @db.Decimal(15, 2) 
+  narration       String?     
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([journalLineId])
+  @@index([costCenterId])
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 39: WEBSITE / CMS (پبلک ویب سائٹ کے لیے)
+// ════════════════════════════════════════════════════════════════
+
+model Post {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  content     String   @db.Text
+  videoUrl    String?  
+  type        String   @default("BLOG") 
+  
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
